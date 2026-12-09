@@ -29,8 +29,9 @@ jobs:
           cd "$BUILD_DIR"
           chmod +x build-installer-usb.sh
           sudo ./build-installer-usb.sh
-          gzip -1 -k out/chromebook-ai-os-x86_64-installer.img
-          mv out/chromebook-ai-os-x86_64-installer.img.gz "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
+          sudo gzip -1 -k out/chromebook-ai-os-x86_64-installer.img
+          sudo mv out/chromebook-ai-os-x86_64-installer.img.gz "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
+          sudo chown runner:runner "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
           ls -lh "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
 
       - name: Upload flashable .img.gz artifact
