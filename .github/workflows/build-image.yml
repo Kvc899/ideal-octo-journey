@@ -18,17 +18,24 @@ jobs:
 
       - name: Build flashable x86_64 UEFI self-installer image
         run: |
+          SCRIPT_PATH="$(find . -maxdepth 3 -name 'build-installer-usb.sh' | head -n 1)"
+          if [ -z "$SCRIPT_PATH" ]; then
+            echo "ERROR: build-installer-usb.sh not found in repo! Repo contents:"
+            find . -maxdepth 3
+            exit 1
+          fi
+          BUILD_DIR="$(dirname "$SCRIPT_PATH")"
+          echo "Found builder in: $BUILD_DIR"
+          cd "$BUILD_DIR"
           chmod +x build-installer-usb.sh
           sudo ./build-installer-usb.sh
-
-      - name: Compress image for balenaEtcher (.img.gz)
-        run: |
           gzip -1 -k out/chromebook-ai-os-x86_64-installer.img
-          ls -lh out/
+          mv out/chromebook-ai-os-x86_64-installer.img.gz "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
+          ls -lh "$GITHUB_WORKSPACE/chromebook-ai-os-x86_64-installer.img.gz"
 
       - name: Upload flashable .img.gz artifact
         uses: actions/upload-artifact@v4
         with:
           name: chromebook-ai-os-x86_64-installer-img
-          path: out/chromebook-ai-os-x86_64-installer.img.gz
+          path: chromebook-ai-os-x86_64-installer.img.gz
           retention-days: 14
