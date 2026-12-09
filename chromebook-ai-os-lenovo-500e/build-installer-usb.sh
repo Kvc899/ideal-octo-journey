@@ -64,9 +64,8 @@ mount "${ROOT_PART}" "${ROOTFS_DIR}"
 mkdir -p "${ROOTFS_DIR}/boot/efi"
 mount "${EFI_PART}" "${ROOTFS_DIR}/boot/efi"
 
-echo "[3/7] Bootstrapping minimal Debian ${DEBIAN_RELEASE} (amd64) rootfs"
+echo "[3/7] Bootstrapping minimal Debian ${DEBIAN_RELEASE} (amd64) base"
 debootstrap --arch=amd64 --variant=minbase \
-  --include=systemd,systemd-sysv,udev,dbus,ca-certificates,curl,wget,gnupg,sudo,openssh-server,network-manager,wpasupplicant,wireless-regdb,zram-tools,ufw,python3,e2fsprogs,dosfstools,parted,rsync,htop,jq,git,cmake,build-essential,pkg-config,libcurl4-openssl-dev \
   "${DEBIAN_RELEASE}" "${ROOTFS_DIR}" http://deb.debian.org/debian
 
 mount --bind /dev "${ROOTFS_DIR}/dev"
@@ -74,7 +73,11 @@ mount --bind /dev/pts "${ROOTFS_DIR}/dev/pts"
 mount -t proc proc "${ROOTFS_DIR}/proc"
 mount -t sysfs sys "${ROOTFS_DIR}/sys"
 
-echo "[4/7] Installing x86_64 Linux kernel, Intel/MediaTek Wi-Fi 6E firmware, and GRUB-EFI"
+# Prevent daemons from starting during chroot package installation
+printf '#!/bin/sh\nexit 101\n' > "${ROOTFS_DIR}/usr/sbin/policy-rc.d"
+chmod +x "${ROOTFS_DIR}/usr/sbin/policy-rc.d"
+
+echo "[4/7] Installing x86_64 Linux kernel, firmware, NetworkManager, and GRUB-EFI"
 cat > "${ROOTFS_DIR}/etc/apt/sources.list" <<EOF
 deb http://deb.debian.org/debian ${DEBIAN_RELEASE} main contrib non-free non-free-firmware
 deb http://deb.debian.org/debian ${DEBIAN_RELEASE}-updates main contrib non-free non-free-firmware
@@ -85,11 +88,16 @@ chroot "${ROOTFS_DIR}" /bin/bash -euo pipefail -c "
   export DEBIAN_FRONTEND=noninteractive
   apt-get update
   apt-get install -y --no-install-recommends \
-    linux-image-amd64 \
-    grub-efi-amd64 grub-efi-amd64-bin efibootmgr \
+    systemd systemd-sysv udev dbus ca-certificates curl wget gnupg sudo \
+    openssh-server network-manager wpasupplicant wireless-regdb zram-tools \
+    ufw python3 e2fsprogs dosfstools parted rsync htop jq \
+    git cmake build-essential pkg-config libcurl4-openssl-dev \
+    linux-image-amd64 grub-efi-amd64 grub-efi-amd64-bin efibootmgr \
     firmware-iwlwifi firmware-misc-nonfree intel-microcode
   apt-get clean
 "
+
+rm -f "${ROOTFS_DIR}/usr/sbin/policy-rc.d"
 
 echo "[5/7] Compiling llama.cpp (llama-server) natively for Intel x86_64"
 chroot "${ROOTFS_DIR}" /bin/bash -euo pipefail -c "
@@ -149,23 +157,25 @@ chroot "${ROOTFS_DIR}" /bin/bash -euo pipefail -c "
   systemctl disable getty@tty1 ai-gateway cloudflared-tunnel chromebook-status first-boot-emmc || true
 "
 
-echo "[7/7] Installing UEFI GRUB bootloader (removable EFI/BOOT/BOOTX64.EFI)"
-cat > "${ROOTFS_DIR}/etc/default/grub" <<EOF
-GRUB_DEFAULT=0
-GRUB_TIMEOUT=2
-GRUB_DISTRIBUTOR="Chromebook AI OS"
-GRUB_CMDLINE_LINUX_DEFAULT="quiet zswap.enabled=1"
-GRUB_CMDLINE_LINUX="root=LABEL=AI_INSTALLER rootwait rw"
-EOF
-
+echo "[7/7] Installing UEFI GRUB bootloader (EFI/BOOT/BOOTX64.EFI)"
 chroot "${ROOTFS_DIR}" /bin/bash -euo pipefail -c "
   grub-install --target=x86_64-efi --efi-directory=/boot/efi --bootloader-id=chromebook-ai --removable --no-nvram
-  update-grub
 "
+
+mkdir -p "${ROOTFS_DIR}/boot/grub"
+cat > "${ROOTFS_DIR}/boot/grub/grub.cfg" <<'EOF'
+set default=0
+set timeout=2
+
+menuentry "Chromebook AI Server OS — Install to Internal Storage" {
+    search --no-floppy --label --set=root AI_INSTALLER
+    linux /vmlinuz root=LABEL=AI_INSTALLER rootwait rw quiet zswap.enabled=1
+    initrd /initrd.img
+}
+EOF
 
 sync
 echo "=============================================================================="
 echo "SUCCESS! Bootable x86_64 UEFI self-installer image built:"
 echo "  ${IMG_PATH}"
-echo "Flash with balenaEtcher on macOS!"
 echo "=============================================================================="
