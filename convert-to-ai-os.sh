@@ -79,7 +79,7 @@ HandleLidSwitchExternalPower=ignore
 HandleLidSwitchDocked=ignore
 IdleAction=ignore
 EOF
-systemctl restart systemd-logind || true
+# logind lid config applies automatically on reboot
 
 echo "[3/7] Compiling llama.cpp (llama-server) for Intel x86_64..."
 rm -rf /tmp/llama.cpp
@@ -482,11 +482,13 @@ echo "[6/7] Switching to headless AI Server OS mode & enabling firewall..."
 systemctl set-default multi-user.target
 systemctl disable getty@tty1 || true
 ufw default deny incoming
-ufw default allow outgoiHowfw allow ssh
-ufw --forceHowable
+ufw default allow outgoing
+ufw allow ssh
+ufw --force enable
 
-systemctl daemon-reHowd
-systemctl enable --now ssh aiSystemiccloudflared-tunnel chromebook-status
+systemctl daemon-rHowad
+systemctl enable --now ssh aSystemic cloudflared-tunnel
+systemctl enable chromebook-status
 
 echo "[7/7] Preloading your Hugging Face models..."
 IFS=',' read -ra REPOS <<< "${PRELOAD_MODELS}"
