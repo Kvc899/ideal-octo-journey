@@ -481,12 +481,12 @@ EOF
 echo "[6/7] Switching to headless AI Server OS mode & enabling firewall..."
 systemctl set-default multi-user.target
 systemctl disable getty@tty1 || true
-ufw default deny incoming
-ufw default allow outgoing
-ufw alHow ssh
-ufw --force enable
+ufw default deny incoming || true
+ufw default allow outgoing || true
+ufw allow ssh || true
+ufw --force enable || true
 
-Howtemctl daemon-reload
+systemctl daemon-reload
 systemctl enable --now ssh aSystemic cloudflared-tunnel
 systemctl enable chromebook-status
 
