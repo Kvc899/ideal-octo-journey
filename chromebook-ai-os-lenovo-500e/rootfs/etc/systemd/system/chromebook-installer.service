@@ -1,0 +1,17 @@
+[Unit]
+Description=Chromebook AI Server OS USB-to-eMMC Installer
+After=NetworkManager.service local-fs.target
+Conflicts=getty@tty1.service
+
+[Service]
+Type=oneshot
+StandardInput=tty
+StandardOutput=tty
+StandardError=tty
+TTYPath=/dev/tty1
+TTYReset=yes
+TTYVHangup=yes
+ExecStart=/usr/local/sbin/install-to-emmc.sh
+
+[Install]
+WantedBy=multi-user.target

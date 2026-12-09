@@ -1,0 +1,12 @@
+[Unit]
+Description=First-Boot Setup on Internal eMMC (Firewall, Wi-Fi, HF Model Preload)
+After=local-fs.target NetworkManager.service
+Before=ai-gateway.service cloudflared-tunnel.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/first-boot-emmc.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

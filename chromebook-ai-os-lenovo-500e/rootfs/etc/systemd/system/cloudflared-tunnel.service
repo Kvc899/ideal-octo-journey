@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare Tunnel (Public HTTPS Access to Chromebook AI Server)
+After=network-online.target ai-gateway.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/ai-server/runtime.env
+ExecStart=/bin/bash -c 'if [ -n "${CLOUDFLARE_TUNNEL_TOKEN}" ]; then exec /usr/local/bin/cloudflared tunnel --no-autoupdate run --token "${CLOUDFLARE_TUNNEL_TOKEN}"; else exec /usr/local/bin/cloudflared tunnel --no-autoupdate --url "http://127.0.0.1:${GATEWAY_PORT}"; fi'
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

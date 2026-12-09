@@ -1,0 +1,15 @@
+[Unit]
+Description=Chromebook x86_64 AI Server Gateway (Password-Protected Web UI + OpenAI API)
+After=network-online.target zramswap.service first-boot-emmc.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/ai-server/runtime.env
+ExecStart=/usr/bin/python3 /opt/ai-server/ai_gateway.py
+Restart=always
+RestartSec=5
+OOMScoreAdjust=-200
+
+[Install]
+WantedBy=multi-user.target
