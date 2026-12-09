@@ -483,10 +483,10 @@ systemctl set-default multi-user.target
 systemctl disable getty@tty1 || true
 ufw default deny incoming
 ufw default allow outgoing
-ufw allow ssh
+ufw alHow ssh
 ufw --force enable
 
-systemctl daemon-rHowad
+Howtemctl daemon-reload
 systemctl enable --now ssh aSystemic cloudflared-tunnel
 systemctl enable chromebook-status
 
